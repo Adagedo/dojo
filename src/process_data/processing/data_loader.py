@@ -1,7 +1,7 @@
 import tiktoken
-from torch.utils.data import DataLoader, dataloader
+from torch.utils.data import DataLoader
 from pathlib import Path
-from src.data_processing.dojodataset import DojoDataset
+from src.process_data.processing.dojodataset import DojoDataset
 
 
 def create_dataloader_v1(text_data, batch_size=4, max_length=256,
