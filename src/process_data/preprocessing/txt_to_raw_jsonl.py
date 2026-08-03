@@ -1,5 +1,7 @@
 import json
 import re
+
+
 import unicodedata
 
 
@@ -89,4 +91,4 @@ class Text2JsonlPipeline:
 
 
 pipeline = Text2JsonlPipeline(target_chunk_words=400, min_doc_words=40)
-pipeline.process_file('me.txt', 'test.jsonl')
+# pipeline.process_file('Calculus Volume 1.pdf', 'test.jsonl')
