@@ -17,7 +17,7 @@ class Transformer(nn.Module):
             context_length=config["context_length"],
             num_heads=config["num_heads"],
             dropout=config["dropout_rate"],
-            qkv_bias=config["qkv_bias"],
+            qkv_bias=config["qkv_bias"] if config["qkv_bias"] == "False" else False,
             window_size=config["kv_window_size"] if "kv_window_size" in config else config["context_length"]
         )
 
