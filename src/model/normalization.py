@@ -9,7 +9,7 @@ class LayerNormalization(nn.Module):
         self.scale = nn.Parameter(torch.ones(embedding_dim))
         self.shift = nn.Parameter(torch.zeros(embedding_dim))
 
-    def forward(self, input_tensor):
+    def forward(self, input_tensor: torch.Tensor) -> torch.Tensor:
 
         mean = input_tensor.mean(-1, keepdim=True)
         variance = input_tensor.var(-1, keepdim=True, unbiased=False)
