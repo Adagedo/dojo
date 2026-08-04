@@ -1,7 +1,5 @@
 import json
 import re
-
-
 import unicodedata
 
 
@@ -9,8 +7,8 @@ class Text2JsonlPipeline:
 
     def __init__(
         self,
-        target_chunk_words=500,
-        min_doc_words=50,
+        target_chunk_words=400,
+        min_doc_words=40,
         line_max_comma_ratio=0.15,
     ):
         self.target_chunk_words = target_chunk_words
@@ -18,77 +16,88 @@ class Text2JsonlPipeline:
         self.line_max_comma_ratio = line_max_comma_ratio
 
     def is_noisy_line(self, line: str) -> bool:
-
         stripped = line.strip()
         if not stripped:
             return False
-
-        comma_ratio = stripped.count(',') / max(len(stripped), 1)
+        comma_ratio = stripped.count(",") / max(len(stripped), 1)
         if comma_ratio > self.line_max_comma_ratio:
             return True
-
         if re.match(r'^\s*["\'],|,\s*["\']', stripped):
             return True
-
         return False
 
-    def clean_and_prefilter(self, raw_text: str) -> str:
+    def process_file(
+        self, input_path: str, output_path: str, domain: str = "stem"
+    ):
+        print(f"Streaming text from {input_path} to {output_path}...")
 
-        normalized = unicodedata.normalize('NFKC', raw_text)
-        clean_lines = []
-
-        for line in normalized.splitlines():
-            if not self.is_noisy_line(line):
-                clean_lines.append(line)
-
-        return '\n'.join(clean_lines)
-
-    def aggregate_into_chunks(self, text: str) -> list[str]:
-
-        paragraphs = re.split(r'\n\s*\n', text)
-        chunks = []
+        current_paragraph_lines = []
         current_chunk = []
         current_word_count = 0
+        written_count = 0
 
-        for paragraph in paragraphs:
-            p_clean = paragraph.strip()
-            if not p_clean:
-                continue
+        # FIXED: Changed "w" to "a" for output_path to append without overwriting
+        with (
+            open(input_path, "r", encoding="utf-8", errors="ignore") as infile,
+            open(output_path, "a", encoding="utf-8") as outfile,
+        ):
 
-            p_words = len(p_clean.split())
+            for line in infile:
+                # Clean line
+                norm_line = unicodedata.normalize("NFKC", line)
+                if self.is_noisy_line(norm_line):
+                    continue
 
-            if (
-                current_word_count + p_words > self.target_chunk_words
-                and current_word_count >= self.min_doc_words
-            ):
-                chunks.append('\n\n'.join(current_chunk))
-                current_chunk = [p_clean]
-                current_word_count = p_words
-            else:
-                current_chunk.append(p_clean)
-                current_word_count += p_words
+                # Empty line signals paragraph boundary
+                if not norm_line.strip():
+                    if current_paragraph_lines:
+                        paragraph_text = "\n".join(
+                            current_paragraph_lines
+                        ).strip()
+                        current_paragraph_lines = []
 
-        if current_chunk and current_word_count >= self.min_doc_words:
-            chunks.append('\n\n'.join(current_chunk))
+                        if paragraph_text:
+                            p_words = len(paragraph_text.split())
 
-        return chunks
+                            if (
+                                current_word_count + p_words
+                                > self.target_chunk_words
+                                and current_word_count >= self.min_doc_words
+                            ):
 
-    def process_file(self, input_path: str, output_path: str):
-        with open(input_path, 'r', encoding='utf-8', errors='ignore') as f:
-            raw_text = f.read()
+                                doc_text = "\n\n".join(current_chunk)
+                                payload = {
+                                    "text": doc_text,
+                                    "meta": {"domain": domain},
+                                }
+                                outfile.write(
+                                    json.dumps(payload, ensure_ascii=False)
+                                    + "\n"
+                                )
+                                written_count += 1
 
-        filtered_text = self.clean_and_prefilter(raw_text)
-        documents = self.aggregate_into_chunks(filtered_text)
+                                current_chunk = [paragraph_text]
+                                current_word_count = p_words
+                            else:
+                                current_chunk.append(paragraph_text)
+                                current_word_count += p_words
+                else:
+                    current_paragraph_lines.append(norm_line.rstrip())
 
-        with open(output_path, 'a', encoding='utf-8') as f:
-            for doc in documents:
-                payload = {'text': doc}
-                f.write(json.dumps(payload, ensure_ascii=False) + '\n')
+            # Flush remaining chunk at EOF
+            if current_paragraph_lines:
+                current_chunk.append(
+                    "\n".join(current_paragraph_lines).strip()
+                )
+
+            if current_chunk and current_word_count >= self.min_doc_words:
+                doc_text = "\n\n".join(current_chunk)
+                payload = {"text": doc_text, "meta": {"domain": domain}}
+                outfile.write(json.dumps(payload, ensure_ascii=False) + "\n")
+                written_count += 1
 
         print(
-            f"Successfully appended {len(documents)} context-rich documents to {output_path}!"
+            f"Successfully appended {written_count} documents into {output_path}!"
         )
 
 
-pipeline = Text2JsonlPipeline(target_chunk_words=400, min_doc_words=40)
-# pipeline.process_file('Calculus Volume 1.pdf', 'test.jsonl')
