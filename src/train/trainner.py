@@ -97,8 +97,8 @@ class Training:
         ax1.set_ylabel("Loss")
         ax1.legend(loc="upper right")
 
-        ax2 = ax1.twiny()  # Create a second x-axis that shares the same y-axis
-        ax2.plot(tokens_seen, train_losses, alpha=0)  # Invisible plot for aligning ticks
+        ax2 = ax1.twiny()
+        ax2.plot(tokens_seen, train_losses, alpha=0)
         ax2.set_xlabel("Tokens seen")
 
         fig.tight_layout()
