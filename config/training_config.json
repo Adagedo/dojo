@@ -1,6 +1,9 @@
 {
-  "learning_rate": 5e-4,
-  "num_epochs": 10,
-  "batch_size": 2,
-  "weight_decay": 0.1
+    "learning_rate": 5e-4,
+    "stage1_epochs": 3,
+    "stage2_epochs": 5,
+    "stage3_epochs": 5,
+    "stage4_epochs": 3,
+    "batch_size": 1,
+    "weight_decay": 0.1
 }
