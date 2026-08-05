@@ -8,18 +8,18 @@ from src.model.transformer import Transformer
 class Dojo(nn.Module):
     def __init__(self, config):
         super(Dojo, self).__init__()
-        self.token_embedding = nn.Embedding(config["vacab_size"], config["embedding_dim"])
-        self.position_embedding = nn.Embedding(config["context_length"], config["embedding_dim"])
-        self.drop_embedding = nn.Dropout(config["dropout"])
-        self.layer_norm = nn.LayerNorm(config["drop_rate"])
+        self.token_embedding = nn.Embedding(config["vocab_size"], config["embedding_dimension"])
+        self.position_embedding = nn.Embedding(config["context_length"], config["embedding_dimension"])
+        self.drop_embedding = nn.Dropout(config["drop_rate"])
+        self.layer_norm = LayerNormalization(config["embedding_dimension"])
 
         self.transformer = nn.ModuleList(
             [Transformer(config) for _ in range(config["transformer_layers"])]
         )
         self.current_pointer_position = 0
 
-        self.final_normalization = LayerNormalization(config["embedding_dim"])
-        self.output_head = nn.Linear(config["embedding_dim"], config["vocab_size"], bias=False)
+        self.final_normalization = LayerNormalization(config["embedding_dimension"])
+        self.output_head = nn.Linear(config["embedding_dimension"], config["vocab_size"], bias=False)
         self.kv_window = config["kv_window_size"] if "kv_window_size" in config else config["context_length"]
 
 

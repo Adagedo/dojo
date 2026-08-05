@@ -16,7 +16,7 @@ class Transformer(nn.Module):
             output_dim= config["embedding_dimension"],
             context_length=config["context_length"],
             num_heads=config["num_heads"],
-            dropout=config["dropout_rate"],
+            dropout=config["drop_rate"],
             qkv_bias=config["qkv_bias"] if config["qkv_bias"] == "False" else False,
             window_size=config["kv_window_size"] if "kv_window_size" in config else config["context_length"]
         )
@@ -27,7 +27,7 @@ class Transformer(nn.Module):
 
         self.normalization_layer1 = LayerNormalization(config["embedding_dimension"])
         self.normalization_layer2 = LayerNormalization(config["embedding_dimension"])
-        self.dropout = nn.Dropout(config["dropout_rate"])
+        self.dropout = nn.Dropout(config["drop_rate"])
 
 
     def forward(self, input_tensor: torch.Tensor, use_cache=False) -> torch.Tensor:
